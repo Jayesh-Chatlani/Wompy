@@ -124,6 +124,33 @@ public final class KnowledgeGraph: @unchecked Sendable {
         persist()
     }
 
+    // MARK: - Test fixtures
+
+    /// Test-only helper: backdates a node's timestamps so the LessonScheduler
+    /// considers it eligible for the next stage. Production code should not
+    /// call this — real progression is driven by the ritual loop.
+    public func _testBackdate(subject: String, by interval: TimeInterval) {
+        guard let idx = nodes.firstIndex(where: { $0.subject.caseInsensitiveCompare(subject) == .orderedSame }) else { return }
+        let backdated = Date.now.addingTimeInterval(-interval)
+        nodes[idx].firstTaughtAt = backdated
+        nodes[idx].lastReinforcedAt = backdated
+        nodes[idx].lessonStageEnteredAt = backdated
+    }
+
+    // MARK: - Three-Period Lesson progression
+
+    /// Advance a node to the next lesson stage (if any). Called by the
+    /// conversation loop after a successful Recognition or Recall ritual.
+    /// Settles the node when it reaches `.recall`.
+    public func advanceLessonStage(forSubject subject: String, now: Date = .now) {
+        guard let idx = nodes.firstIndex(where: { $0.subject.caseInsensitiveCompare(subject) == .orderedSame }) else { return }
+        guard let next = nodes[idx].lessonStage.next else { return }
+        nodes[idx].lessonStage = next
+        nodes[idx].lessonStageEnteredAt = now
+        nodes[idx].confidence = min(1.0, nodes[idx].confidence + 0.2)
+        persist()
+    }
+
     private func persist() {
         guard let persistence else { return }
         try? persistence.saveSnapshot(.init(nodes: nodes, memos: memos))

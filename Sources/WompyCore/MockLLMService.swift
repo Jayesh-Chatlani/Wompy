@@ -25,14 +25,21 @@ public final class MockLLMService: LLMService {
     }
 
     public func reply(systemPrompt: String, userMessage: String) async throws -> String {
-        let topic = Topic.cheapExtract(from: userMessage)
-        let graph = graph ?? KnowledgeGraph()
-        let wrongness = engine.confuse(about: topic, graph: graph)
+        try await reply(systemPrompt: systemPrompt, userMessage: userMessage, wrongness: nil)
+    }
 
-        // The renderedLine is the canonical Wompy reply for the chosen wrongness.
-        // If the engine didn't render one (rare), fall back to a wonder beat.
-        if !wrongness.renderedLine.isEmpty {
-            return wrongness.renderedLine
+    public func reply(systemPrompt: String, userMessage: String, wrongness: Wrongness?) async throws -> String {
+        // If the loop already chose a wrongness, use its rendered line so
+        // the labeled kind matches the spoken kind. Otherwise compute one
+        // ourselves from the cheap topic extract.
+        if let w = wrongness, !w.renderedLine.isEmpty {
+            return w.renderedLine
+        }
+        let topic = Topic.cheapExtract(from: userMessage)
+        let g = graph ?? KnowledgeGraph()
+        let computed = engine.confuse(about: topic, graph: g)
+        if !computed.renderedLine.isEmpty {
+            return computed.renderedLine
         }
         return "Hm. \(topic.subject). I don't know what to do with that. Tell me more?"
     }

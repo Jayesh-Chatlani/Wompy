@@ -7,11 +7,11 @@ Wompy is an AI toy designed around the Montessori principle that **teaching is t
 
 ## Status
 
-🟢 **v0.1 — engine + CLI, runnable today.**
-🟡 **v0.2 — iOS app shell coming next.**
+🟢 **v0.2 — Three-Period Lesson + sensitive periods + SB 243 safety, runnable today.**
+🟡 **v0.3 — iOS app shell coming next.**
 ⚪ **v1.0 — hardware plush integration.**
 
-See [`docs/ROADMAP.md`](docs/ROADMAP.md).
+See [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/COMPLIANCE.md`](docs/COMPLIANCE.md).
 
 ## Quickstart
 
@@ -83,18 +83,25 @@ The chosen category becomes either a directly-rendered Wompy line *or* a directi
 WompyCore/
 ├── Wrongness.swift              ← the 6 kinds
 ├── WrongnessEngine.swift        ← picks one per turn + renders/directs
-├── KnowledgeNode.swift          ← one fact taught
+├── KnowledgeNode.swift          ← one fact taught (with three-period stage)
 ├── KnowledgeGraph.swift         ← all facts + memos + JSON persistence
-├── CharacterBible.swift         ← system prompt builder (XML-tagged)
-├── LLMService.swift             ← protocol
+├── ThreePeriodLesson.swift      ← Maria's Naming/Recognition/Recall engine
+├── SensitivePeriod.swift        ← age-keyed developmental periods + OnboardingProfile
+├── SafetyFilter.swift           ← bidirectional content filter (SB 243 compliance)
+├── CharacterBible.swift         ← system prompt builder (XML-tagged, no-praise enforced)
+├── LLMService.swift             ← protocol (passes Wrongness through)
 ├── MockLLMService.swift         ← deterministic, default
 ├── AnthropicLLMService.swift    ← Claude API client (opt-in)
 ├── AhaDetector.swift            ← when has the child taught well?
 ├── DriftScheduler.swift         ← when should Wompy re-confuse a fact?
-├── Curriculum.swift             ← seed wonders for conversation lulls
+├── Curriculum.swift             ← seed wonders, sensitive-period biased
 ├── Ritual.swift                 ← ritual protocol + engine
 ├── Rituals/
+│   ├── AIDisclosureRitual.swift   ← SB 243: first-session AI disclosure
+│   ├── BreakReminderRitual.swift  ← SB 243: 3-hour break reminder
 │   ├── MorningWonderRitual.swift
+│   ├── RecognitionRitual.swift    ← Three-Period Period 2
+│   ├── RecallRitual.swift         ← Three-Period Period 3
 │   ├── RecapRitual.swift
 │   ├── DriftRitual.swift
 │   └── AhaCelebrationRitual.swift

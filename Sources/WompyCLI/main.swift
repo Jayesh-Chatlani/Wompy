@@ -57,7 +57,7 @@ struct WompyCLI {
             print("Wompy: \(opener.text)\n")
         }
 
-        print("(type your reply, or 'brain' to see what Wompy knows, or 'quit' to leave)\n")
+        print("(type your reply, or one of: 'brain', 'portrait', 'report', 'wipe', 'quit')\n")
 
         // REPL
         while true {
@@ -71,6 +71,13 @@ struct WompyCLI {
                 return
             case "brain":
                 printBrain(graph: graph)
+                continue
+            case "portrait":
+                printPortrait(loop: loop)
+                continue
+            case "report":
+                let report = loop.renderSessionReport()
+                print("\n\(report)")
                 continue
             case "wipe":
                 graph.wipeEverything()
@@ -86,6 +93,27 @@ struct WompyCLI {
                 print("(error: \(error.localizedDescription))\n")
             }
         }
+    }
+
+    static func printPortrait(loop: ConversationLoop) {
+        let p = loop.portrait
+        print("\nWompy's portrait of you:")
+        if !p.hasEnoughSignal {
+            print("  (not enough signal yet — keep talking; portrait builds over ~6 turns)\n")
+            return
+        }
+        if !p.interests.isEmpty {
+            print("  Interests: \(p.interests.joined(separator: ", "))")
+        }
+        if !p.people.isEmpty {
+            print("  People you mention: \(p.people.joined(separator: ", "))")
+        }
+        print("  Total turns: \(p.totalChildTurns)  ·  avg words/turn: \(String(format: "%.1f", p.averageWordsPerTurn))")
+        if !p.moodArc.isEmpty {
+            let avg = p.moodArc.reduce(0, +) / Double(p.moodArc.count)
+            print("  Recent mood arc avg: \(String(format: "%.2f", avg))")
+        }
+        print("")
     }
 
     static let banner = """

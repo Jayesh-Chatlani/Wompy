@@ -50,6 +50,11 @@ public enum Curriculum {
         case time
         case home
         case practical    // shoes, doors, water taps — Montessori "practical life"
+        case music
+        case nature
+        case numbers
+        case art
+        case stories
     }
 
     public static let wonders: [Wonder] = [
@@ -141,6 +146,90 @@ public enum Curriculum {
               sensitivePeriods: [.sensesRefinement]),
         .init(id: "warm-cold",         category: .practical, question: "Touch one warm thing and one cold thing — which is which?",
               sensitivePeriods: [.sensesRefinement, .practicalLife]),
+
+        // — Phase 2 expansion: 30+ wonders across new categories —
+
+        // Music (sensitive period: language + senses)
+        .init(id: "favorite-song",     category: .music,     question: "What's a song you know all the way through? Sing me the start?",
+              sensitivePeriods: [.language, .sensesRefinement]),
+        .init(id: "loud-music",        category: .music,     question: "Why does loud music make people dance? Help me understand.",
+              sensitivePeriods: [.movement, .sensesRefinement]),
+        .init(id: "humming",           category: .music,     question: "When do you hum? Is it on purpose or does it just happen?",
+              sensitivePeriods: [.sensesRefinement]),
+        .init(id: "instrument-pick",   category: .music,     question: "If you could pick one instrument, which one? Why that one?",
+              sensitivePeriods: [.sensesRefinement, .practicalLife]),
+
+        // Nature
+        .init(id: "trees-talk",        category: .nature,    question: "Do trees know each other? They stand so close.",
+              sensitivePeriods: [.sensesRefinement]),
+        .init(id: "rocks-old",         category: .nature,    question: "Which is older — a rock or a tree? I keep guessing wrong.",
+              sensitivePeriods: [.sensesRefinement]),
+        .init(id: "wind-where",        category: .nature,    question: "Where does wind start? It has to come from somewhere, right?",
+              sensitivePeriods: [.sensesRefinement]),
+        .init(id: "leaves-color",      category: .nature,    question: "Why do leaves change color in fall? I think it's because they're tired.",
+              sensitivePeriods: [.sensesRefinement]),
+        .init(id: "ant-hills",         category: .nature,    question: "Have you ever watched an ant carry something bigger than itself? What was it carrying?",
+              sensitivePeriods: [.smallObjects, .sensesRefinement]),
+        .init(id: "puddles-after",     category: .nature,    question: "Where do puddles go when they dry up? Do they remember being a puddle?",
+              sensitivePeriods: [.sensesRefinement]),
+
+        // Numbers (Montessori-rich — concrete-first)
+        .init(id: "counting-toes",     category: .numbers,   question: "How many toes do you have? Count them slow for me?",
+              sensitivePeriods: [.smallObjects]),
+        .init(id: "biggest-number",    category: .numbers,   question: "What's the biggest number you know? Is there one bigger than that?",
+              sensitivePeriods: [.smallObjects, .imagination]),
+        .init(id: "zero-thing",        category: .numbers,   question: "What is zero? It's a number for nothing? That's confusing.",
+              sensitivePeriods: [.imagination]),
+        .init(id: "more-or-less",      category: .numbers,   question: "Is more always better? When is less better?",
+              sensitivePeriods: [.imagination]),
+
+        // Art
+        .init(id: "draw-anything",     category: .art,       question: "If you could draw anything right now, what would it be?",
+              sensitivePeriods: [.sensesRefinement, .imagination]),
+        .init(id: "color-feeling",     category: .art,       question: "What color is your favorite? What does that color feel like?",
+              sensitivePeriods: [.sensesRefinement]),
+        .init(id: "draw-me",           category: .art,       question: "If you drew me, what would I look like? I've never seen myself.",
+              sensitivePeriods: [.imagination, .sensesRefinement]),
+
+        // Stories
+        .init(id: "favorite-story",    category: .stories,   question: "What's a story someone told you that you remember? Tell me the start?",
+              sensitivePeriods: [.language, .imagination]),
+        .init(id: "made-up",           category: .stories,   question: "Want to tell me a made-up story? Anything you want?",
+              sensitivePeriods: [.language, .imagination]),
+        .init(id: "scary-story-end",   category: .stories,   question: "Do scary stories ever end happy? Or do they have to stay scary?",
+              sensitivePeriods: [.imagination]),
+
+        // More body wonders
+        .init(id: "heart-where",       category: .body,      question: "Where exactly is your heart? Can you feel it now?",
+              sensitivePeriods: [.sensesRefinement]),
+        .init(id: "tired-feel",        category: .body,      question: "Where in your body do you feel tired first? Eyes? Legs? Help me understand.",
+              sensitivePeriods: [.sensesRefinement]),
+        .init(id: "tickle-spot",       category: .body,      question: "Where is your most ticklish spot? Why there and not somewhere else?",
+              sensitivePeriods: [.sensesRefinement]),
+
+        // More feelings wonders (deeper)
+        .init(id: "homesick",          category: .feelings,  question: "What does it feel like to miss someone? Where in your body?",
+              sensitivePeriods: [.sensesRefinement]),
+        .init(id: "proud-vs-happy",    category: .feelings,  question: "Are proud and happy the same thing? Or different?",
+              sensitivePeriods: [.imagination]),
+        .init(id: "embarrassed",       category: .feelings,  question: "What makes someone embarrassed? Have you ever been? Don't tell me details, just yes or no.",
+              sensitivePeriods: [.graceAndCourtesy]),
+
+        // More sky / space
+        .init(id: "shadow-mine",       category: .sky,       question: "Why does the sun give you a shadow? Where does the shadow live when there's no sun?",
+              sensitivePeriods: [.sensesRefinement]),
+        .init(id: "rainbow-when",      category: .sky,       question: "Have you ever seen a rainbow? What did you do when you saw it?",
+              sensitivePeriods: [.sensesRefinement]),
+
+        // More family
+        .init(id: "grandparent",       category: .family,    question: "Do you have a grandma or grandpa? What do you do together?",
+              sensitivePeriods: [.graceAndCourtesy]),
+
+        // More animals
+        .init(id: "talking-animals",   category: .animals,   question: "If animals could talk, which one would have the best stories? I think it might be a dog.",
+              sensitivePeriods: [.imagination, .language]),
+        .init(id: "scared-of-bug",     category: .animals,   question: "What's a bug that's actually nice? People say bugs are scary but I'm not so sure.",
+              sensitivePeriods: [.smallObjects]),
     ]
 
     /// Random wonder, optionally constrained by category.

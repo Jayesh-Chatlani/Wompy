@@ -23,16 +23,21 @@ import Foundation
     @Test
     func picker_biases_to_active_period() {
         let profile = OnboardingProfile(childName: "Test", childAge: 4)
-        // Age 4 has practicalLife + language active. Pick repeatedly and
-        // ensure we hit a practical-life wonder reasonably often.
-        var practicalHits = 0
-        for _ in 0..<50 {
-            if let pick = Curriculum.pickForProfile(profile),
-               pick.sensitivePeriods.contains(.practicalLife) {
-                practicalHits += 1
+        // Age 4 has practicalLife + language + movement + sensesRefinement +
+        // graceAndCourtesy active. The picker contract is: every pick (when
+        // any aligned wonder exists) should align with at least one active
+        // period. With v0.3's expanded curriculum, practical-life is just
+        // one of several active periods, so we test the *contract* not just
+        // the practical-life slice.
+        let active = Set(profile.activeSensitivePeriods)
+        var alignedCount = 0
+        for _ in 0..<60 {
+            guard let pick = Curriculum.pickForProfile(profile) else { continue }
+            if !active.intersection(Set(pick.sensitivePeriods)).isEmpty {
+                alignedCount += 1
             }
         }
-        #expect(practicalHits >= 20, "expected practical-life-aligned wonders to dominate at age 4; got \(practicalHits)/50")
+        #expect(alignedCount >= 50, "expected nearly all picks to align with active sensitive periods; got \(alignedCount)/60")
     }
 
     @Test

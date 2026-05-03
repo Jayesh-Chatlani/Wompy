@@ -1,0 +1,14 @@
+.DS_Store
+.build/
+.swiftpm/
+.netrc
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+DerivedData/
+Packages/
+*.xcuserstate
+*.swp
+.env
+.envrc
+wompy_brain.json
+.claude/

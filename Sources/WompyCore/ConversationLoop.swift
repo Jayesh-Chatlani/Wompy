@@ -24,8 +24,17 @@ public final class ConversationLoop {
     public let lessonScheduler: LessonScheduler
     public let ritualEngine: RitualEngine
     public let safety: SafetyFilter
+    public let antiHelp: AntiHelpFilter
+    public let abstractDetector: AbstractAnswerDetector
+    public let extractor: any TeachingExtractor
+    public let portraitBuilder: ChildPortraitBuilder
     public var profile: OnboardingProfile
     public private(set) var transcript: ConversationTranscript
+    /// Multi-turn topic threading + anaphora resolution.
+    public private(set) var thread: TopicThread = .init()
+    /// Concerns flagged by SafetyFilter on either side this session — surfaced
+    /// to parents via `SessionReporter`.
+    public private(set) var sessionSafetyFlags: [SafetyFilter.Concern] = []
 
     private var turnsSinceLastDrift: Int = 99
     private var turnsSinceLastAha: Int = 99
@@ -46,6 +55,10 @@ public final class ConversationLoop {
         lessonScheduler: LessonScheduler = .init(),
         ritualEngine: RitualEngine = .init(),
         safety: SafetyFilter = .init(),
+        antiHelp: AntiHelpFilter = .init(),
+        abstractDetector: AbstractAnswerDetector = .init(),
+        extractor: (any TeachingExtractor)? = nil,
+        portraitBuilder: ChildPortraitBuilder? = nil,
         profile: OnboardingProfile = .default,
         transcript: ConversationTranscript = .init()
     ) {
@@ -57,6 +70,10 @@ public final class ConversationLoop {
         self.lessonScheduler = lessonScheduler
         self.ritualEngine = ritualEngine
         self.safety = safety
+        self.antiHelp = antiHelp
+        self.abstractDetector = abstractDetector
+        self.extractor = extractor ?? HeuristicTeachingExtractor()
+        self.portraitBuilder = portraitBuilder ?? ChildPortraitBuilder()
         self.profile = profile
         self.transcript = transcript
     }
@@ -82,17 +99,23 @@ public final class ConversationLoop {
         let childTurn = Turn(speaker: .child, text: childUtterance)
         transcript.append(childTurn)
 
-        // 2. Safety filter on child input — never censors, just flags
-        let _ = safety.evaluateChildInput(childUtterance)
-        // (Concerns intentionally not blocking the child. A future memo-
-        // recording layer can use the verdict for parent-readable summaries.)
+        // 2. Safety filter on child input — never censors, just flags.
+        //    Flags accumulate so SessionReporter can surface them to parents.
+        let inputVerdict = safety.evaluateChildInput(childUtterance)
+        sessionSafetyFlags.append(contentsOf: inputVerdict.concerns)
 
-        // 3. Topic extraction + teaching capture
-        let topic = Topic.cheapExtract(from: childUtterance)
-        let isDeclarative = !childUtterance.trimmingCharacters(in: .whitespaces).hasSuffix("?")
-        if isDeclarative, !topic.subject.isEmpty {
+        // 3. Topic extraction (now richer — TeachingExtractor) + multi-turn
+        //    topic threading (anaphora resolution: "she barks" → Luna).
+        let extraction = (try? await extractor.extract(from: childUtterance))
+            ?? TeachingExtraction(topic: Topic.cheapExtract(from: childUtterance), isTeaching: false)
+        let topic = thread.resolve(rawUtterance: childUtterance, extracted: extraction.topic)
+
+        if extraction.isTeaching, !topic.subject.isEmpty {
             graph.recordTeaching(subject: topic.subject, fact: childUtterance, topicKind: topic.kind)
         }
+
+        // Update child portrait (interests, total turns, avg words)
+        portraitBuilder.observe(turn: childTurn, graph: graph)
 
         // 4. Aha detection
         let (_, ahaFires) = ahaDetector.evaluate(
@@ -196,23 +219,22 @@ public final class ConversationLoop {
         return wompyTurn
     }
 
-    /// Run Wompy's prospective output through the safety filter. If blocked,
-    /// substitute the safe redirection. Append the (possibly substituted)
-    /// turn to the transcript and return it.
+    /// Run Wompy's prospective output through layered filters and append.
+    /// Order: Safety (legal) → AntiHelp (pedagogical). Safety wins ties.
     private func applySafetyAndAppend(_ candidate: Turn, now: Date) -> Turn {
-        let verdict = safety.evaluateWompyOutput(candidate.text)
-        let final: Turn
-        if verdict.allowed {
-            final = candidate
+        let safetyVerdict = safety.evaluateWompyOutput(candidate.text)
+        sessionSafetyFlags.append(contentsOf: safetyVerdict.concerns)
+        let safeText: String
+        if !safetyVerdict.allowed {
+            safeText = safetyVerdict.redirection ?? SafetyFilter.safeRedirection
         } else {
-            final = Turn(
-                speaker: .wompy,
-                text: verdict.redirection ?? SafetyFilter.safeRedirection,
-                wrongness: candidate.wrongness,
-                now: now
-            )
+            // Safety passed → check anti-help / anti-praise
+            let helpVerdict = antiHelp.evaluate(candidate.text)
+            safeText = helpVerdict.isHelpful
+                ? (helpVerdict.redirection ?? candidate.text)
+                : candidate.text
         }
-        // Replace if we already pushed the candidate (ritual path) — else append
+        let final = Turn(speaker: .wompy, text: safeText, wrongness: candidate.wrongness, now: now)
         if let lastIdx = transcript.turns.indices.last,
            transcript.turns[lastIdx].id == candidate.id {
             transcript.turns[lastIdx] = final
@@ -232,4 +254,19 @@ public final class ConversationLoop {
             profile: profile
         )
     }
+
+    /// Render a parent-readable session report. Caller writes the file.
+    public func renderSessionReport(now: Date = .now) -> String {
+        SessionReporter.markdown(
+            transcript: transcript,
+            graph: graph,
+            portrait: portraitBuilder.portrait,
+            profile: profile,
+            safetyFlags: sessionSafetyFlags,
+            now: now
+        )
+    }
+
+    /// Snapshot of the child portrait. Surfaced in CLI + iOS app shell.
+    public var portrait: ChildPortrait { portraitBuilder.portrait }
 }

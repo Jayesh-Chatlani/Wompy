@@ -15,6 +15,20 @@ public protocol LLMService: Sendable {
     /// reply as a complete string. (Streaming can come later — first-build
     /// uses simple complete-reply semantics.)
     func reply(systemPrompt: String, userMessage: String) async throws -> String
+
+    /// Optional richer entry point that lets the loop pass the chosen
+    /// `Wrongness` through. The MockLLM uses this so its rendered line
+    /// matches the kind labelled on the `Turn`. Real LLM implementations can
+    /// ignore it (default impl forwards to `reply(systemPrompt:userMessage:)`).
+    func reply(systemPrompt: String, userMessage: String, wrongness: Wrongness?) async throws -> String
+}
+
+extension LLMService {
+    /// Default forwards to the simpler method. Implementations that care can
+    /// override to use the wrongness directly.
+    public func reply(systemPrompt: String, userMessage: String, wrongness: Wrongness?) async throws -> String {
+        try await reply(systemPrompt: systemPrompt, userMessage: userMessage)
+    }
 }
 
 public enum LLMServiceError: Error, LocalizedError {

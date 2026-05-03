@@ -32,6 +32,13 @@ public struct RitualContext {
     public var pendingAhaSubject: String?
     public var pendingDriftNode: KnowledgeNode?
     public var askedWonderIds: Set<String>
+    /// If `LessonScheduler` says it's time to drive a Three-Period progression
+    /// this turn, the chosen node + the stage we're attempting to advance to.
+    /// Read by `RecognitionRitual` and `RecallRitual`.
+    public var pendingLessonAttempt: (node: KnowledgeNode, attempting: LessonStage)?
+    /// Profile of the child Wompy is talking to (age, name). Drives sensitive-
+    /// period curriculum bias and onboarding-aware behavior.
+    public var profile: OnboardingProfile
 
     public init(
         graph: KnowledgeGraph,
@@ -40,7 +47,9 @@ public struct RitualContext {
         turnsSinceLastAha: Int = 0,
         pendingAhaSubject: String? = nil,
         pendingDriftNode: KnowledgeNode? = nil,
-        askedWonderIds: Set<String> = []
+        askedWonderIds: Set<String> = [],
+        pendingLessonAttempt: (node: KnowledgeNode, attempting: LessonStage)? = nil,
+        profile: OnboardingProfile = .default
     ) {
         self.graph = graph
         self.transcript = transcript
@@ -49,6 +58,8 @@ public struct RitualContext {
         self.pendingAhaSubject = pendingAhaSubject
         self.pendingDriftNode = pendingDriftNode
         self.askedWonderIds = askedWonderIds
+        self.pendingLessonAttempt = pendingLessonAttempt
+        self.profile = profile
     }
 }
 
@@ -63,10 +74,14 @@ public struct RitualEngine: Sendable {
 
     public static var defaultRituals: [any Ritual] {
         [
-            AhaCelebrationRitual(),   // highest priority — fires immediately on Aha
-            DriftRitual(),            // pre-empts regular reply if scheduler says so
-            MorningWonderRitual(),    // session opener
-            RecapRitual(),            // mid-session "remember when"
+            AIDisclosureRitual(),       // legal: SB 243 — first session must disclose AI
+            BreakReminderRitual(),      // legal: SB 243 — every 3h continuous use
+            AhaCelebrationRitual(),     // highest pedagogical priority on success
+            RecallRitual(),             // Three-Period Period 3 (highest pedagogy)
+            RecognitionRitual(),        // Three-Period Period 2
+            DriftRitual(),              // re-teach moment for settled facts
+            MorningWonderRitual(),      // session opener
+            RecapRitual(),              // mid-session "remember when"
         ]
     }
 

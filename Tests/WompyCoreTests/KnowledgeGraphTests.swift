@@ -26,13 +26,21 @@ import Foundation
     }
 
     @Test
-    func node_becomes_settled_after_enough_reinforcement() {
+    func node_settles_only_after_three_period_progression() {
+        // Reinforcement alone is no longer enough — Maria's three-period
+        // lesson requires the node to progress through Naming → Recognition
+        // → Recall before it counts as truly settled. See ThreePeriodLessonTests
+        // for the full coverage of the progression mechanics.
         let g = KnowledgeGraph()
         for _ in 0..<5 {
             g.recordTeaching(subject: "luna", fact: "Luna is a dog")
         }
-        let node = g.node(forSubject: "luna")!
-        #expect(node.isSettled, "5 reinforcements should settle a node")
+        #expect(g.node(forSubject: "luna")?.isSettled == false,
+                "reinforcement alone shouldn't settle a node")
+        g.advanceLessonStage(forSubject: "luna")    // .recognition
+        g.advanceLessonStage(forSubject: "luna")    // .recall
+        #expect(g.node(forSubject: "luna")?.isSettled == true,
+                "node should settle after recall-stage progression + reinforcement")
     }
 
     @Test

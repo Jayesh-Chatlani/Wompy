@@ -19,12 +19,23 @@ public enum Curriculum {
         public var question: String
         /// Suitable for ages roughly 4+ unless overridden.
         public var minAge: Int
+        /// Which Montessori sensitive periods this wonder leans into. Used by
+        /// `pickForProfile(_:)` to bias selection toward what's developmentally
+        /// alive for the child.
+        public var sensitivePeriods: [SensitivePeriod]
 
-        public init(id: String, category: Category, question: String, minAge: Int = 4) {
+        public init(
+            id: String,
+            category: Category,
+            question: String,
+            minAge: Int = 4,
+            sensitivePeriods: [SensitivePeriod] = []
+        ) {
             self.id = id
             self.category = category
             self.question = question
             self.minAge = minAge
+            self.sensitivePeriods = sensitivePeriods
         }
     }
 
@@ -81,11 +92,55 @@ public enum Curriculum {
         .init(id: "favorite-room",     category: .home,      question: "What's your favorite room in your home? Why that one?"),
         .init(id: "what-on-the-walls", category: .home,      question: "What's on the walls in your house? I'm curious."),
 
-        // Practical life (Montessori-favored)
-        .init(id: "where-shoes-go",    category: .practical, question: "Where do shoes go at night? Do they rest?"),
-        .init(id: "doors-why",         category: .practical, question: "Why do doors close? Is it because they want to?"),
-        .init(id: "water-tap",         category: .practical, question: "How does water know when to come out of the tap?"),
-        .init(id: "soap-bubbles",      category: .practical, question: "Why does soap make bubbles? Are the bubbles soap or are they something else?"),
+        // Practical life (Montessori-favored — child explains a daily task)
+        .init(id: "where-shoes-go",    category: .practical, question: "Where do shoes go at night? Do they rest?",
+              sensitivePeriods: [.practicalLife, .order]),
+        .init(id: "doors-why",         category: .practical, question: "Why do doors close? Is it because they want to?",
+              sensitivePeriods: [.practicalLife, .order]),
+        .init(id: "water-tap",         category: .practical, question: "How does water know when to come out of the tap?",
+              sensitivePeriods: [.practicalLife, .sensesRefinement]),
+        .init(id: "soap-bubbles",      category: .practical, question: "Why does soap make bubbles? Are the bubbles soap or are they something else?",
+              sensitivePeriods: [.sensesRefinement]),
+
+        // Expanded practical-life set — explicit "teach me how" prompts.
+        // Each maps to a real Montessori practical-life work. Articulating
+        // the steps consolidates the child's own procedural knowledge.
+        .init(id: "tie-shoes",         category: .practical, question: "How do you tie your shoes? I forget every time. Show me with words?",
+              sensitivePeriods: [.practicalLife, .movement]),
+        .init(id: "wash-hands",        category: .practical, question: "How do you wash hands? I keep getting it wrong. What's first?",
+              sensitivePeriods: [.practicalLife]),
+        .init(id: "make-sandwich",     category: .practical, question: "If I wanted to make a sandwich, what would I do first? And then?",
+              sensitivePeriods: [.practicalLife, .order]),
+        .init(id: "pour-water",        category: .practical, question: "How do you pour water without spilling? I always spill.",
+              sensitivePeriods: [.practicalLife, .movement]),
+        .init(id: "put-toys-away",     category: .practical, question: "When toys are everywhere, what do you do? Where do they each go?",
+              sensitivePeriods: [.order, .practicalLife]),
+        .init(id: "say-hello",         category: .practical, question: "When you meet someone new, what do you say? I don't know the rules.",
+              sensitivePeriods: [.graceAndCourtesy]),
+        .init(id: "say-thank-you",     category: .practical, question: "Why do people say thank you? What would happen if no one did?",
+              sensitivePeriods: [.graceAndCourtesy]),
+        .init(id: "share-snack",       category: .practical, question: "If you have one snack and a friend has none, what's the move?",
+              sensitivePeriods: [.graceAndCourtesy]),
+        .init(id: "wait-turn",         category: .practical, question: "Waiting is so hard. How do you do it without exploding?",
+              sensitivePeriods: [.graceAndCourtesy]),
+        .init(id: "say-sorry",         category: .practical, question: "When something goes wrong, what do you say? Is it always the same words?",
+              sensitivePeriods: [.graceAndCourtesy]),
+
+        // Expanded language wonders for the language sensitive period (0-6)
+        .init(id: "favorite-word",     category: .practical, question: "What's your favorite word? I want to know what tastes good in your mouth.",
+              sensitivePeriods: [.language]),
+        .init(id: "rhyme-time",        category: .practical, question: "Can you say two words that sound the same at the end? I'll guess the third.",
+              sensitivePeriods: [.language]),
+        .init(id: "loud-quiet",        category: .practical, question: "What's a loud word? What's a quiet word? Are there rules?",
+              sensitivePeriods: [.language, .sensesRefinement]),
+
+        // Expanded sense-refinement wonders (2-4 sensitive period)
+        .init(id: "soft-hard",         category: .practical, question: "What's the softest thing in your house? What's the hardest?",
+              sensitivePeriods: [.sensesRefinement]),
+        .init(id: "smell-good",        category: .practical, question: "What smells the best in your kitchen? Why that one?",
+              sensitivePeriods: [.sensesRefinement]),
+        .init(id: "warm-cold",         category: .practical, question: "Touch one warm thing and one cold thing — which is which?",
+              sensitivePeriods: [.sensesRefinement, .practicalLife]),
     ]
 
     /// Random wonder, optionally constrained by category.
@@ -99,5 +154,27 @@ public enum Curriculum {
     public static func freshWonder(excluding asked: Set<String>) -> Wonder? {
         let pool = wonders.filter { !asked.contains($0.id) }
         return pool.randomElement() ?? wonders.randomElement()
+    }
+
+    /// **The Montessori-aware picker.** Biases toward wonders tagged with
+    /// the child's currently-active sensitive periods, falling back to
+    /// any age-appropriate wonder if none of the period-tagged ones are
+    /// fresh. Use this from rituals + the conversation loop instead of
+    /// `randomWonder()` once a profile is in play.
+    public static func pickForProfile(
+        _ profile: OnboardingProfile,
+        excluding asked: Set<String> = []
+    ) -> Wonder? {
+        let active = Set(profile.activeSensitivePeriods)
+        let ageOk = wonders.filter { $0.minAge <= profile.childAge && !asked.contains($0.id) }
+
+        // First-pass: wonders tagged with at least one active sensitive period
+        let aligned = ageOk.filter { !active.intersection(Set($0.sensitivePeriods)).isEmpty }
+        if let pick = aligned.randomElement() {
+            return pick
+        }
+
+        // Fallback: any age-appropriate fresh wonder
+        return ageOk.randomElement() ?? wonders.first
     }
 }
